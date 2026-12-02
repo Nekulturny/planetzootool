@@ -5,8 +5,8 @@ wildlife reserve planner, in one self-contained HTML page.
 
 - **Use it:** https://nekulturny.github.io/planetzootool/ — or download `index.html` and open
   it in a browser. Nothing is installed and nothing is sent anywhere; ticks and filters stay in
-  your browser. Export a plan file from the Reserve planner
-  to keep your progress or move it to another browser.
+  your browser. **Export plan** in the Reserve planner saves your progress as a file; import it
+  later, or in another browser, to carry on.
 - **Change it:** read [`CLAUDE.md`](CLAUDE.md) first. Rules, data schema and change log:
   [`docs/Zoopedia_Finder_Rules.md`](docs/Zoopedia_Finder_Rules.md). Open work:
   [`BACKLOG.md`](BACKLOG.md).
@@ -20,8 +20,8 @@ npm install    # once: installs jsdom for the tests
 npm test       # rebuilds dist/zoopedia-finder.html, then runs the smoke tests
 ```
 
-Expected: `wrote dist/zoopedia-finder.html (… bytes, 136 species)`, `wrote index.html (… bytes,
-standalone page)`, then `17 tests passed`.
+Expected: `wrote dist/zoopedia-finder.html (… bytes, 137 species)`, `wrote index.html (… bytes,
+standalone page)`, then `21 tests passed`.
 
 ## Data
 

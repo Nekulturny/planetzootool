@@ -10,7 +10,7 @@ R-versions, a branch per change, `main` = released.
 A single-file HTML companion for **Planet Zoo 2** (an unofficial fan tool), built for Paul's
 own play in Franchise and Career mode. Two tabs:
 
-- **Species** — all 136 Zoopedia species with search, filters, card and table views and a
+- **Species** — all 137 Zoopedia species with search, filters, card and table views and a
   detail drawer.
 - **Reserve planner** — for each of the six wildlife reserves: which species can be released
   now, which wait on other animals, and what each release unlocks. Progress is ticked by hand
@@ -25,9 +25,9 @@ Owner: Paul de Graaff. Built in a Claude Chat session 19–21 Oct 2026, moved in
 
 | Tool | Status |
 |---|---|
-| Zoopedia Finder R1.0.2 | **Released 21 Oct 2026** on the public site https://nekulturny.github.io/planetzootool/ and as artifact https://claude.ai/artifact/Qh8ktsp29rPzG4j6bB3HEM version 11 (R1.0.0 = version 9, R1.0.1 = version 10). R1.0.1 = CR-001, version label in the masthead. R1.0.2 = CR-002, the page works outside claude.ai; the build also writes `index.html` for the site (rule spec §8a). 17-test jsdom suite, passing. Rule spec `docs/Zoopedia_Finder_Rules.md` v1.2. EN only. |
+| Zoopedia Finder R1.1.0 | Public site https://nekulturny.github.io/planetzootool/ and artifact https://claude.ai/artifact/Qh8ktsp29rPzG4j6bB3HEM (R1.0.0 = artifact version 9, R1.0.1 = 10, R1.0.2 = 11). R1.0.1 = CR-001, version label in the masthead. R1.0.2 = CR-002, the page works outside claude.ai; the build also writes `index.html` for the site (rule spec §8a). **R1.1.0 (2 Dec 2026)** follows the game's Update 1 (1.0.13): CR-003 refreshes the Zoopedia data (137 species, the Cheetah added, 31 species to lower Franchise tiers) and adds **provisional species** for what wikily does not cover yet (§1a); CR-004 makes Export plan produce a file (§6.2). wikily data (Career tiers, release requirements) still as of 21 Oct 2026. 21-test jsdom suite, passing. Rule spec `docs/Zoopedia_Finder_Rules.md` v1.3. EN only. |
 
-Highest CR: **CR-002**.
+Highest CR: **CR-004**.
 
 ---
 
@@ -115,9 +115,10 @@ Do not skip step 3 because the change looks small.
 
 ```
 src/template.html          the page: HTML, CSS and JS in one file, with a /*__DATA__*/ placeholder
-data/animals.json          Zoopedia data, 136 species (schema: rule spec §2)
+data/animals.json          Zoopedia data, 137 species (schema: rule spec §2)
 data/wiki.json             wikily.gg: release groups and requirements (104 species), 32 ecosystems
 data/career_tiers.json     {"Species name": Career accreditation tier 1-4}
+data/provisional.json      species wikily does not cover yet, built from the Zoopedia (rule spec §1a)
 data/raw/zoopedia_packed.json   raw packed Zoopedia export (input to decode_zoopedia.py)
 scripts/build.py           template + data -> dist/zoopedia-finder.html (validates joins, fails loudly)
 scripts/decode_zoopedia.py packed export -> data/animals.json
@@ -134,12 +135,12 @@ docs/Zoopedia_Finder_Rules.md   rule specification and change log
 ```
 npm install          # jsdom 24.1.3, only needed for the tests (package-lock.json pins the tree)
 npm run build        # python3 scripts/build.py (writes dist/zoopedia-finder.html and index.html)
-npm test             # build + tests/smoke.test.js (17 tests)
+npm test             # build + tests/smoke.test.js (21 tests)
 ```
 
 Python 3 only, no packages. All file I/O is explicit UTF-8 (species names include
 "Galápagos"). The tests hard-code numbers from the current data, for example 19 species ready
-in Great Rift Valley and 65 species at Franchise Tier 2.
+in Great Rift Valley and 85 species at Franchise Tier 2.
 
 ## Code map (`src/template.html`)
 
@@ -152,7 +153,8 @@ in Great Rift Valley and 65 species at Franchise Tier 2.
 - **Planner:** `RESERVES`, `ecoSlug()`, `parseReq()`, `evaluate()`, `wavesFor()` (cached on the
   plan per mode and tier), `PLAN[reserveId]`. `rv` (view, reserve, released, tier, mode) is
   saved to `zf-rv`. `renderReserves()` draws the tab.
-- **Plan file:** `planText()`, `parsePlan()`, `renderIO()`, `ioAction()`.
+- **Plan file:** `planText()`, `parsePlan()`, `renderIO()`, `ioAction()`; `savePlanFile()` picks the
+  file route (`fileRoute()`: browser download outside claude.ai, `downloads` capability inside).
 
 ## House style
 
@@ -167,17 +169,19 @@ in Great Rift Valley and 65 species at Franchise Tier 2.
 
 - Zoopedia `tier` is **0-based**; the page shows `tier + 1`. Always go through `tierOf()`.
 - Career has no Tier 5: every species is available by Career Tier 4.
+- Game updates move species between tiers (Update 1 moved 31 to lower Franchise tiers). Re-read
+  both sources after an update; a species wikily lacks goes into `data/provisional.json`.
 - `weight == [1, 1]` is a source placeholder (12 large animals); the page hides it.
 - The Zoopedia's `wild.needs` is incomplete; the planner reads wikily's requirement rows.
 - Species names differ in punctuation across sources (*Thomson's* / *Thomsons*, *Galápagos*);
   joins go through `norm()` in `build.py`.
-- Every source blocks or rate-limits non-browser clients. A refresh runs the console scrapers
-  in a real browser tab; it cannot be done from a cloud session.
+- Every source blocks or rate-limits non-browser clients. The Zoopedia scraper ran in a cloud
+  session's headless Chromium on 2 Dec 2026; wikily.gg shows such a browser a Cloudflare bot
+  check, so its two scrapers need Paul's own browser. Never try to get past the bot check.
 
 ---
 
 ## Status
 
-21 Oct 2026: handover imported unchanged and verified (build reproduces `dist/` byte for byte,
-the file equals the live artifact, 12/12 smoke tests pass). Open work and decisions:
-`BACKLOG.md`.
+2 Dec 2026: R1.1.0 for the game's Update 1. Open: the Cheetah's wikily data and a Career-tier
+re-read (`BACKLOG.md`).

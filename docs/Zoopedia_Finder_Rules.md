@@ -1,7 +1,9 @@
 # Zoopedia Finder — Rule Specification
 
-**Version:** 1.2 — 21 Oct 2026. v1.2 adds §8a, the standalone page and the public site (R1.0.2,
-CR-002).
+**Version:** 1.3 — 2 Dec 2026. v1.3 follows the game's Update 1 (1.0.13): Zoopedia data refreshed,
+the Cheetah added as a provisional species (§1a, §3, §5.2a), and Export produces a file (§6.2)
+(R1.1.0, CR-003, CR-004).
+1.2 — 21 Oct 2026. v1.2 adds §8a, the standalone page and the public site (R1.0.2, CR-002).
 1.1 — 21 Oct 2026. v1.1 adds §0a, the version label in the masthead (R1.0.1, CR-001).
 1.0 — 21 Oct 2026. Written from the R1.0.0 source (`src/template.html`,
 `scripts/build.py`) and the Claude Chat handover of 21 Oct 2026, when the project moved into
@@ -30,7 +32,7 @@ its official Zoopedia page.
 The masthead band shows the page's version first, then the species count and the export date
 of the Zoopedia data, for example:
 
-`R1.0.2 · 136 species · data export 5 Oct 2026`
+`R1.1.0 · 137 species · data export 24 Nov 2026`
 
 The version comes from one constant, `VERSION`, in `src/template.html`; bump it with every
 release. Display only: no rule, filter or saved state reads it, and the plan file does not carry
@@ -40,15 +42,19 @@ it.
 
 | File | Source | Holds |
 |---|---|---|
-| `data/animals.json` | planetzoogame.com/2/zoopedia, decoded from `data/raw/zoopedia_packed.json` by `scripts/decode_zoopedia.py` | 136 species (schema §2). Export dated 5 Oct 2026, reveals to 13 Oct 2026 |
-| `data/wiki.json` | wikily.gg/planet-zoo-2/release-groups and /ecosystems | `sp`: release groups, reserve requirements and roles filled, 104 species. `eco`: 32 ecosystems with biome, roles (`ro`) and build notes. Read 21 Oct 2026 |
-| `data/career_tiers.json` | wikily.gg/planet-zoo-2/accreditation | `{"Species name": Career tier 1–4}`, 136 entries. Re-read 21 Oct 2026, unchanged |
+| `data/animals.json` | planetzoogame.com/2/zoopedia, decoded from `data/raw/zoopedia_packed.json` by `scripts/decode_zoopedia.py` | 137 species (schema §2). Export dated 24 Nov 2026, read 2 Dec 2026 after Update 1 (1.0.13); reveals to 1 Dec 2026 (the Cheetah). Before: 136 species, export 5 Oct 2026 |
+| `data/wiki.json` | wikily.gg/planet-zoo-2/release-groups and /ecosystems | `sp`: release groups, reserve requirements and roles filled, 104 species. `eco`: 32 ecosystems with biome, roles (`ro`) and build notes. Read 21 Oct 2026; **not re-read after Update 1**: wikily.gg answered the 2 Dec 2026 refresh with a Cloudflare bot check (§9) |
+| `data/career_tiers.json` | wikily.gg/planet-zoo-2/accreditation | `{"Species name": Career tier 1–4}`, 136 entries. Re-read 21 Oct 2026, unchanged; not re-read after Update 1 (as above) |
 
 `scripts/build.py` joins them and **stops the build** (non-zero exit, every problem listed) when:
 
-1. a species with at least one Zoopedia reserve has no wikily release data;
-2. a species has no Career tier;
-3. a wikily species matches no Zoopedia species.
+1. a species with at least one Zoopedia reserve has no wikily release data, unless it is listed
+   in `data/provisional.json` (§1a);
+2. a species has no Career tier, unless it is listed there;
+3. a wikily species matches no Zoopedia species;
+4. a listed species now has everything it was listed for: a Career tier and, if it has a
+   reserve, wikily release data (take it off the list); or a listed name matches no Zoopedia
+   species.
 
 Names are matched after `norm()`: lower-cased, `á` → `a`, everything but `a–z` removed (so
 *Thomson's* = *Thomsons*, *Galápagos* = *Galapagos*). The build adds two fields to each
@@ -57,6 +63,28 @@ objects keep only two-cell rows (`[object, amount]`). The build also refuses dat
 `</script` and a template without exactly one `/*__DATA__*/` placeholder.
 
 All file I/O is explicit UTF-8.
+
+### 1a. Provisional species (R1.1.0, CR-003)
+
+A species the Zoopedia has but wikily does not cover yet, typically one added by a game update,
+is listed in `data/provisional.json` as `{"Species name": "why and since when"}`. The list is kept
+by hand and cannot go stale: rule 4 above stops the build once the species has full data. For a
+listed species the build:
+
+- builds `rel` from the **official Zoopedia** instead of wikily, marked `src: "zoopedia"`:
+  release groups = `wild.groups` (names only, no sizes); requirements = one *Ecosystems Required*
+  row "Either <each of `wild.eco`>" without flourishing, plus one *Species Roles Required* row per
+  `wild.needs`; roles filled = the species' ecosystem `roles`; research level unknown (`null`);
+- leaves `ct` (Career tier) `null`.
+
+It is provisional because the Zoopedia says less than wikily: its required roles are known to be
+incomplete (§2), and its suitable ecosystems say nothing about flourishing or about needing all of
+them. The Asian Elephant, for example, needs Grassland **and** Forest Swamp, both flourishing, in
+wikily; its Zoopedia lists the same two ecosystems with neither condition.
+
+| Species | Listed | Zoopedia facts used |
+|---|---|---|
+| Cheetah | 2 Dec 2026, Update 1 | Great Rift Valley and Tanzania; suitable ecosystems Grassland, Shrubland, Savannah; needs Small Prey; fills Predators; Franchise Tier 2 |
 
 ## 2. Data schema (`data/animals.json`)
 
@@ -78,7 +106,7 @@ One record per species, sorted by name. Relationship indices point into this ord
 | Enrichment | `enrich`, `foodEnrich` |
 | Lifecycle | `life` [juvenile, adult, elderly years], `repro` [maturity, sterility, gestation, interbirth, litter min, litter max, seasons], `morphs` |
 | Wild | `wild` {groups, eco, reserves, needs} |
-| Added by the build | `rel` {rl, g, r, f}, `ct` |
+| Added by the build | `rel` {rl, g, r, f} (plus `src: "zoopedia"` for a provisional species, §1a), `ct` (`null` when provisional) |
 
 Decoding rules (`decode_zoopedia.py`):
 
@@ -103,8 +131,12 @@ Known data quirks:
 - `tierOf(a)` = Franchise `a.tier + 1`, or Career `a.ct`. **Every tier test goes through
   `tierOf`.**
 - A species is above the cap when `tierCap > 0` and `tierOf(a) > tierCap`.
-- Franchise has species at tiers 1–5 (32 / 33 / 31 / 30 / 10). Career has none at Tier 5
-  (33 / 38 / 35 / 30), so Career Tier 4 and Tier 5 both show every species.
+- Franchise has species at tiers 1–5: **50 / 35 / 21 / 22 / 9** since Update 1 (1.0.13), which
+  moved 31 species to lower tiers (before: 32 / 33 / 31 / 30 / 10). Career has none at Tier 5
+  (33 / 38 / 35 / 30, wikily, 21 Oct 2026), so Career Tier 4 and Tier 5 both show every species.
+- A provisional species (§1a) has no Career tier: `tierOf` returns `null`, which is never above
+  a cap, so it shows at every Career tier and is never locked in the planner. Its detail reads
+  "Career tier not yet known". This errs towards showing it rather than hiding it.
 - Mode and cap are stored with the planner state (`zf-rv`, §7) and survive a reload.
 
 ## 4. Species tab
@@ -185,6 +217,14 @@ Each wikily requirement row `[type, text]` becomes:
 
 Example: Red Deer's "Pastures or Mixed Lowland Forest" becomes just Pastures in Poland.
 
+### 5.2a Provisional requirements (R1.1.0, CR-003)
+
+The Zoopedia-built rows of a provisional species (§1a) go through the same rules. Its planner
+row and its detail drawer say the requirements are provisional, from the Zoopedia only; its
+research level and release-group sizes are not shown. The Cheetah (Great Rift Valley, Tanzania)
+therefore waits for Small Prey, asks for Grassland, Shrubland or Savannah to be built, and once
+released fills Predators.
+
 ### 5.4 Status (`evaluate`)
 
 Given the species ticked as released in the reserve:
@@ -242,14 +282,22 @@ A clause with any non-flourishing option is "build it yourself" and **never bloc
 - The format is a contract with files Paul has already saved: a change to it is a new `version`
   and import must keep reading version 1.
 
-### 6.2 Export
+### 6.2 Export (R1.1.0, CR-004)
 
-- **Save plan file** through the claude.ai artifact `downloads` capability
-  (`window.claude.use("downloads")`), as `zoopedia-reserve-plan-YYYY-MM-DD.json` (local date).
-  The button shows only when the capability resolves; if the host later reports it unavailable
-  the button goes away.
-- **Copy as text** always shows. If the clipboard is refused, the plan text is selected for a
-  manual copy.
+**Export plan** produces the file straight away, `zoopedia-reserve-plan-YYYY-MM-DD.json` (local
+date, JSON as §6.1), and opens the export panel to say what happened:
+
+| Where the page runs | How the file is made |
+|---|---|
+| Outside claude.ai: public site, file opened from disk | a normal browser download |
+| Inside claude.ai, which blocks downloads started by the page | the artifact `downloads` capability (`window.claude.use("downloads")`) shows the host's save prompt |
+| Neither available: claude.ai without the capability, or a browser without `Blob` / `URL.createObjectURL` | no file; the panel offers the text |
+
+The panel then offers **Download again** (whenever a file route exists), **Copy as text** (always;
+if the clipboard is refused, the text is selected for a manual copy) and the plan text itself.
+Every click on Export plan makes a fresh file; ✕ closes the panel. If the host later reports the
+capability unavailable, the page falls back to text. Up to R1.0.2 Export only opened the panel,
+and outside claude.ai it offered text only.
 
 ### 6.3 Import
 
@@ -330,27 +378,42 @@ clipboard output to the file shown, then `npm test`.
 | wikily.gg/planet-zoo-2/release-groups | `scripts/scrape/wikily.console.js` | `data/wiki.json` | HTTP 429 above about one request every 2 s, so one page at a time with a 2.5 s pause (about 6 minutes). The index lists only 100 species; the rest come from `EXTRA_SLUGS` |
 | wikily.gg/planet-zoo-2/accreditation | `scripts/scrape/accreditation.console.js` | `data/career_tiers.json` | Also prints Franchise counts per tier, to cross-check against the Zoopedia |
 
-`zoopedia.console.js` and `wikily.console.js` were assembled from snippets that each ran in the
-original session but have **not** been run end to end in their assembled form. Check the output
-the first time. The smoke test hard-codes counts from the current data (§10); update them with a
+`zoopedia.console.js` ran end to end for the first time on 2 Dec 2026, unchanged, in headless
+Chromium (Playwright) with a no-op `copy`: 137 species; two detail pages answered HTTP 502 once and
+succeeded on the script's own retry pass. On the same day wikily.gg showed that browser a
+Cloudflare bot check; it was not worked around, so `wikily.console.js` and
+`accreditation.console.js` still need a normal browser, and `wikily.console.js` has still not run
+end to end in its assembled form. Check its output the first time. The smoke test hard-codes counts from the current data (§10); update them with a
 refresh, and say in the change log which numbers moved and why.
 
 ## 10. Verification
 
-`npm test` builds both files and runs `tests/smoke.test.js` in jsdom: 17 tests. Thirteen drive
-the artifact build and check known results from the current data — the masthead version label
-(§0a); 136
-species; 42 walk-through; 11 thriving
-partners for Blue Wildebeest; 65 species at Franchise Tier 2 (71 hidden) and 126 at Tier 4;
-Career Tier 1 includes Lion and not Black Wildebeest; Great Rift Valley starts at 19 ready /
-8 waiting with the Lion waiting until Blue Wildebeest, Black Rhinoceros and Secretarybird are
-released; African Leopard needs Tier 4 at Franchise Tier 3; plan export/import round trip; and
-every reserve renders at every tier in both modes without script errors. Four load
-`index.html` exactly as a browser receives it (§8a): it wraps the artifact build byte for byte;
-it is a standards-mode UTF-8 document with the phone viewport; it loads without errors; and only
-the open tab shows, before and after switching tabs. jsdom ignores `!important` and lets the
-later rule win, so the `[hidden]` rule sits last in the stylesheet; real browsers were checked
-separately in Chromium.
+`npm test` builds both files and runs `tests/smoke.test.js` in jsdom: 21 tests.
+
+- **Artifact build, current data:** the masthead label (§0a); 137 species; 42 walk-through; 11
+  thriving partners for Blue Wildebeest; Franchise Tier 2 shows 85 of 137 (52 hidden) and Tier 4
+  shows 128, from the Update 1 counts in §3; Career Tier 1 includes Lion and the Cheetah (Career
+  tier not yet known, never hidden) but not Black Wildebeest; Great Rift Valley starts at
+  0/28 released, 19 ready, 9 waiting; the Lion waits until Blue Wildebeest, Black Rhinoceros and
+  Secretarybird are released; African Leopard needs Tier 4 at Franchise Tier 3; plan
+  export/import round trip; every reserve renders at every tier in both modes.
+- **Provisional Cheetah (§1a, §5.2a):** its detail reads "Franchise Tier 2 · Career tier not yet
+  known" with the provisional note; in Great Rift Valley it waits for Small Prey, asks for
+  Grassland, Shrubland or Savannah, an Aardvark's row says releasing it unlocks the Cheetah, and
+  ticking the Aardvark makes the Cheetah ready.
+- **Export as a file (§6.2):** outside claude.ai, one click makes one `application/json` download
+  named `zoopedia-reserve-plan-YYYY-MM-DD.json` holding the plan, Download again and a second
+  Export each make another, and the text stays available; inside claude.ai (a stubbed
+  `window.claude`) the file goes through the downloads capability and no page download is tried;
+  with no file route the panel offers text only.
+- **Standalone `index.html` (§8a):** it wraps the artifact build byte for byte; it is a
+  standards-mode UTF-8 document with the phone viewport; it loads without errors; only the open
+  tab shows, before and after switching tabs. jsdom ignores `!important` and lets the later rule
+  win, so the `[hidden]` rule sits last in the stylesheet.
+
+Real browsers are checked separately in Chromium (Playwright): for R1.1.0, at 1280 px and 390 px,
+the standalone page from disk showed the Cheetah in both tabs, Export plan produced a real
+download, and importing that file restored the ticks.
 
 The expected values were taken from the page itself in the original session. They are
 regression values, not independent proofs of the planner rules; a pure-logic suite with
@@ -381,3 +444,4 @@ Published artifact versions, all now **R1.0.0**:
 | R1.0.0 | 21 Oct 2026. Baseline = published artifact version 9, imported unchanged (tag `archive/claude-chat-handover`). Verified in this repo: `npm run build` reproduces `dist/zoopedia-finder.html` byte for byte, the file equals the live artifact apart from the host's wrapper, and the 12 smoke tests pass. No version label in the page yet. |
 | R1.0.1 | 21 Oct 2026, **CR-001**. Version label in the masthead (§0a): the band reads `R1.0.1 · 136 species · data export 5 Oct 2026`, from a single `VERSION` constant. Display only; no rule, data or saved state changes. Smoke suite 12 → 13 tests. Approved by Paul and **released 21 Oct 2026 as artifact version 10**; the live page equals `dist/zoopedia-finder.html` apart from the host's wrapper (checked after publishing). |
 | R1.0.2 | 21 Oct 2026, **CR-002**. Fix: the page works outside claude.ai (§8a). Up to R1.0.1, opened from disk or served elsewhere it showed both tabs at once and an empty import/export box, ran in quirks mode and laid out at 980 px on phones, because it relied on the claude.ai wrapper. The page now carries `[hidden] { display: none !important; }` and `body { margin: 0; }` itself, and the build also writes `index.html`, a complete document, for the public GitHub Pages site (https://nekulturny.github.io/planetzootool/) and for sharing as a file. No rule, data or saved-state change; no visible change inside claude.ai. Tests 13 → 17; the hidden-panel test was seen failing before the CSS fix. Chromium check at 1280 px and 390 px, before (defect reproduced) and after. Approved by Paul ("proceed") and **released 21 Oct 2026**: artifact version 11 (checked equal to `dist/` after publishing) and the first public-site build. |
+| R1.1.0 | 2 Dec 2026, **CR-003** and **CR-004**, asked for by Paul after the game's Update 1 (1.0.13). **CR-003, data:** the official Zoopedia re-read (export 24 Nov 2026, 137 species): the **Cheetah** added; **31 species moved to lower Franchise tiers** (counts 32/33/31/30/10 → 50/35/21/22/9, §3), for example Great Hammerhead Tier 5 → 1 and European Peacock 4 → 1; food cost lowered for 13 species; relationships added (Cheetah–Black Rhinoceros, Binturong–Malayan Tapir, Binturong–Sun Bear); smaller Zoopedia corrections (Grey Wolf up to 41 °C, Indo-Pacific Leopard Shark Endangered with twice the deep-water space, litter sizes, colour morphs written "Part-Leucistic"). wikily.gg could not be read (Cloudflare bot check), so the Cheetah is the first **provisional species** (§1a, §5.2a, new `data/provisional.json`): planner data from the Zoopedia only, Career tier not yet known. Career tiers and every other species' release data are as read on 21 Oct 2026. **CR-004, Export as a file (§6.2):** Export plan now produces the file straight away; outside claude.ai a normal download (before, text only), inside claude.ai the downloads capability. Plan format unchanged (`version: 1`). Tests 17 → 21, counts moved as listed in §10. |

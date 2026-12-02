@@ -120,6 +120,7 @@ details.fs > summary > span:first-child { flex: 1; }
 .range-row b { color: var(--ink); }
 input[type="range"] { width: 100%; accent-color: var(--olive); }
 .hint { font-size: 12.5px; color: var(--ink-soft); margin: 0; }
+.hint.prov { border-left: 3px solid var(--vu); padding: 2px 0 2px 8px; } /* CR-003 */
 .compat-picked { display: flex; flex-wrap: wrap; gap: 6px; }
 .tagx { display: inline-flex; align-items: center; gap: 4px; background: var(--forest); color: var(--on-dark); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 13px; font-weight: 600; }
 .tagx button { border: 0; background: rgba(255,255,255,.15); color: inherit; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; padding: 0; }
@@ -411,7 +412,7 @@ details.done-list[open] > summary { margin-bottom: 8px; }
 <footer class="foot gutter">
   <p id="footMeta"></p>
   <p>Unofficial fan index built from the public Zoopedia pages on planetzoogame.com. Descriptions, fun facts and images live on the official pages, which every entry links to. Weights listed as exactly 1 kg on the source are placeholders and are hidden here.</p>
-  <p>Release groups, reserve requirements and ecosystem flourishing roles come from the <a href="https://wikily.gg/planet-zoo-2/release-groups" target="_blank" rel="noopener">wikily.gg Planet Zoo 2 wiki</a> (read 21 Oct 2026). Career and Franchise accreditation tiers come from its Accreditation page. The planner treats a role as filled once any released species in that reserve provides it.</p>
+  <p>Release groups, reserve requirements and ecosystem flourishing roles come from the <a href="https://wikily.gg/planet-zoo-2/release-groups" target="_blank" rel="noopener">wikily.gg Planet Zoo 2 wiki</a> (read 21 Oct 2026). Career accreditation tiers come from its Accreditation page; Franchise tiers from the Zoopedia (after Update 1, 1.0.13). A species the wiki does not cover yet is marked provisional: its planner data comes from the Zoopedia only, and its Career tier is not known yet. The planner treats a role as filled once any released species in that reserve provides it.</p>
 </footer>
 
 <div id="backdrop" hidden></div>
@@ -729,7 +730,7 @@ function openDetail(i) {
         ${a._compat ? `<button class="btn btn-ghost" data-compatwith="${a._i}">Show species it can share with</button>` : ""}
       </div>
       <section class="sec"><h3>Overview</h3>
-        ${kv([["Conservation status", esc(a.cons)], ["Class", esc(a.cls)], ["Order", esc(a.ord)], ["Family", esc(a.fam)], ["Genus", esc(a.gen)], ["Native range", esc(a.cont.join(", "))], ["Biomes", esc(a.biomes.join(", "))], ["Content", esc(a.pack)], ["Accreditation", `Franchise Tier ${a.tier + 1} · Career Tier ${a.ct}` + (tierCap && tierOf(a) > tierCap ? ` <small>(above your ${modeName()} Tier ${tierCap})</small>` : "")], ["Food cost", "$" + fmt(a.food, 2)], ["Size", sz], ["Weight", wt], ["Revealed", a.reveal ? new Date(a.reveal + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null]])}
+        ${kv([["Conservation status", esc(a.cons)], ["Class", esc(a.cls)], ["Order", esc(a.ord)], ["Family", esc(a.fam)], ["Genus", esc(a.gen)], ["Native range", esc(a.cont.join(", "))], ["Biomes", esc(a.biomes.join(", "))], ["Content", esc(a.pack)], ["Accreditation", `Franchise Tier ${a.tier + 1} · ${a.ct == null ? "Career tier not yet known" : "Career Tier " + a.ct}` + (tierCap && tierOf(a) > tierCap ? ` <small>(above your ${modeName()} Tier ${tierCap})</small>` : "")], ["Food cost", "$" + fmt(a.food, 2)], ["Size", sz], ["Weight", wt], ["Revealed", a.reveal ? new Date(a.reveal + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null]])}
         ${a.roles.length ? `<div class="sub">Ecosystem roles</div>${list(a.roles)}` : ""}
       </section>
       ${habitatSec}
@@ -747,6 +748,7 @@ function openDetail(i) {
         <div class="sub">Food enrichment (${a.foodEnrich.length})</div>${list(a.foodEnrich)}
       </section>
       <section class="sec"><h3>Release to the wild</h3>
+        ${isProvisional(a) ? `<p class="hint prov">${PROVISIONAL_NOTE}</p>` : ""}
         ${kv([["Reserves", a.wild.reserves.length ? esc(a.wild.reserves.join(", ")) : "No reserve takes this species yet"], ["Release groups unlock", a.rel ? esc(a.rel.rl) : null], ["Fills once released", a.rel && a.rel.f.length ? esc(a.rel.f.join(", ")) : null]])}
         ${a.rel && a.rel.g.length ? `<div class="sub">Release groups</div><div class="rgroups">${a.rel.g.map(g => `<div><span>${esc(g[0])}</span><span>${esc(fmtGroup(g[2]))}</span></div>`).join("")}</div>` : ""}
         ${a.rel && a.rel.r.length ? `<div class="sub">Reserve requirements</div><div class="chiplist">${a.rel.r.map(r => `<span>${esc(r[1])}</span>`).join("")}</div>` : ""}
@@ -817,6 +819,9 @@ const RESERVES = [
   { id: "pol", name: "Poland Reserve", short: "Poland", biome: "Temperate", region: "Europe" }
 ];
 function fmtGroup(s) { return String(s).replace(/(\d+) to (\d+)/g, "$1–$2"); }
+// CR-003: a species wikily does not cover yet gets its release data from the Zoopedia at build time (rule spec §1a)
+const isProvisional = a => !!(a.rel && a.rel.src === "zoopedia");
+const PROVISIONAL_NOTE = "<b>Provisional:</b> the wiki has no release data for this species yet, so these requirements come from the official Zoopedia only. Flourishing needs, group sizes and research level are not known yet.";
 function ecoSlug(name, res) {
   if (name === "Lake") return res.biome === "Temperate" ? "lake-temperate" : res.biome === "Taiga" ? (res.id === "sco" ? "lake-loch" : "lake-taiga") : null;
   if (name === "Lake (Loch)") return res.id === "sco" ? "lake-loch" : null;
@@ -889,10 +894,45 @@ const ST_RANK = { ready: 0, blocked: 1, done: 2, locked: 3 };
 
 /* plan import / export */
 let ioMode = null, ioPending = null, ioMsg = null, dl = null;
-(async () => {
+const dlReady = (async () => { // CR-004: Export waits for this only inside claude.ai
   try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { dl = null; }
   if (ioMode === "export") renderIO();
 })();
+// CR-004: Export plan produces a file (rule spec §6.2). Outside claude.ai it is a normal browser
+// download; inside claude.ai, which blocks downloads started by the page, the downloads capability.
+const canBrowserDownload = () => !window.claude && typeof Blob === "function" && !!(window.URL && URL.createObjectURL);
+const fileRoute = () => canBrowserDownload() ? "browser" : dl ? "claude" : null;
+function planFileName() {
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  return `zoopedia-reserve-plan-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+}
+function browserDownload(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.hidden = true;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function savePlanFile() {
+  const name = planFileName(), text = planText();
+  if (canBrowserDownload()) {
+    try { browserDownload(name, text); ioMsg = { ok: true, text: `Plan file downloaded: ${name}. Import it here later to carry on where you left off.` }; }
+    catch (e) { ioMsg = { ok: false, text: "The download didn't start. Use Copy as text instead." }; }
+    renderIO(); return;
+  }
+  if (window.claude) await dlReady;
+  if (!dl) { ioMsg = { ok: false, text: "Saving files isn't available here. Use Copy as text instead." }; renderIO(); return; }
+  try {
+    const r = await dl.save({ filename: name, data: text });
+    ioMsg = { ok: true, text: r && r.status === "delivered" ? "Plan sent to the destination you chose." : `Plan file saved: ${name}.` };
+  } catch (err) {
+    const code = err && err.code;
+    if (code === "declined") ioMsg = { ok: false, text: "Save cancelled." };
+    else if (code === "rate_limited") ioMsg = { ok: false, text: "A save prompt is already open. Finish that one first." };
+    else { if (["unavailable", "not_granted", "capability_disabled", "capability_removed"].includes(code)) dl = null; ioMsg = { ok: false, text: "Saving files isn't available here. Use Copy as text instead." }; }
+  }
+  renderIO();
+}
 const RES_BY_ID = Object.fromEntries(RESERVES.map(r => [r.id, r]));
 function releasedByName(map) {
   const out = {};
@@ -930,11 +970,12 @@ function renderIO() {
   box.hidden = false;
   const msg = ioMsg ? `<p class="${ioMsg.ok ? "io-ok" : "io-err"}" role="status">${esc(ioMsg.text)}</p>` : "";
   if (ioMode === "export") {
+    const route = fileRoute();
     box.innerHTML = `<div class="io-head"><h3>Export plan</h3><button class="io-x" data-io="close" aria-label="Close">✕</button></div>
-      <p>Ticks are kept in this browser only. Save the plan as a file, or copy it as text, then import it here later to carry on where you left off.</p>
+      <p>${route ? "Ticks are kept in this browser only, so Export plan saves them as a file. Import the file here later, or in another browser, to carry on where you left off." : "Ticks are kept in this browser only. Saving files isn't available here: copy the plan as text, keep it somewhere safe, and import it here later."}</p>
       <p class="rmeta"><b>Contains</b> ${esc(planSummary(rv.released))} · ${modeName()}${rv.tier ? ` Tier ${rv.tier}` : ", no tier limit"}</p>
-      <div class="rv-actions">${dl ? `<button class="btn btn-orange" data-io="save">Save plan file</button>` : ""}<button class="btn btn-ghost" data-io="copy">Copy as text</button></div>
       ${msg}
+      <div class="rv-actions">${route ? `<button class="btn btn-orange" data-io="save">${route === "browser" ? "Download again" : "Save file again"}</button>` : ""}<button class="btn btn-ghost" data-io="copy">Copy as text</button></div>
       <details id="ioOutWrap"><summary>Show plan text</summary><textarea id="ioOut" rows="9" readonly aria-label="Plan text">${esc(planText())}</textarea></details>`;
   } else if (ioPending) {
     const p = ioPending;
@@ -960,7 +1001,8 @@ function stageImport(text) {
   renderIO();
 }
 async function ioAction(act) {
-  if (act === "export" || act === "import") { ioMode = ioMode === act && !ioPending ? null : act; ioPending = null; ioMsg = null; renderIO(); if (ioMode) $("rvIO").scrollIntoView({ block: "nearest" }); return; }
+  if (act === "export") { ioMode = "export"; ioPending = null; ioMsg = null; renderIO(); $("rvIO").scrollIntoView({ block: "nearest" }); await savePlanFile(); return; } // CR-004: a fresh file per click
+  if (act === "import") { ioMode = ioMode === act && !ioPending ? null : act; ioPending = null; ioMsg = null; renderIO(); if (ioMode) $("rvIO").scrollIntoView({ block: "nearest" }); return; }
   if (act === "close") { ioMode = null; ioPending = null; ioMsg = null; renderIO(); return; }
   if (act === "back") { ioPending = null; ioMsg = null; renderIO(); return; }
   if (act === "readtext") { const t = ($("ioIn").value || "").trim(); if (!t) { ioMsg = { ok: false, text: "Paste the plan text first." }; renderIO(); return; } stageImport(t); return; }
@@ -978,19 +1020,7 @@ async function ioAction(act) {
     catch (e) { ioMsg = { ok: false, text: "Copying isn't allowed here. Select the plan text below and copy it." }; renderIO(); $("ioOutWrap").open = true; $("ioOut").focus(); $("ioOut").select(); }
     return;
   }
-  if (act === "save" && dl) {
-    const d = new Date(), pad = n => String(n).padStart(2, "0");
-    try {
-      const r = await dl.save({ filename: `zoopedia-reserve-plan-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`, data: planText() });
-      ioMsg = { ok: true, text: r && r.status === "delivered" ? "Plan sent to the destination you chose." : "Plan file saved." };
-    } catch (err) {
-      const code = err && err.code;
-      if (code === "declined") ioMsg = { ok: false, text: "Save cancelled." };
-      else if (code === "rate_limited") ioMsg = { ok: false, text: "A save prompt is already open. Finish that one first." };
-      else { if (["unavailable", "not_granted", "capability_disabled", "capability_removed"].includes(code)) dl = null; ioMsg = { ok: false, text: "Saving files isn't available here. Use Copy as text instead." }; }
-    }
-    renderIO();
-  }
+  if (act === "save") await savePlanFile();
 }
 
 function pvChips(list, ev, max = 99) {
@@ -1023,7 +1053,7 @@ function ecoLine(P, ev, cl, self) {
 function spRow(P, ev, i, unlocks) {
   const a = A[i], R = P.req[i], s = ev.st[i];
   const lines = [...R.roles.map(r => roleLine(P, ev, r, i)), ...R.clauses.map(cl => ecoLine(P, ev, cl, i))];
-  const groups = a.rel ? a.rel.g.map(g => `${esc(g[0])} <span class="muted">(${esc(fmtGroup(g[2]))})</span>`).join(" · ") : "";
+  const groups = a.rel ? a.rel.g.map(g => esc(g[0]) + (g[2] ? ` <span class="muted">(${esc(fmtGroup(g[2]))})</span>` : "")).join(" · ") : "";
   return `<article class="sprow${s === "done" ? " is-done" : ""}" id="sp-${i}">
     <div class="sprow-top">
       <label class="relchk"><input type="checkbox" data-rel="${i}"${s === "done" ? " checked" : ""}> Released</label>
@@ -1033,7 +1063,8 @@ function spRow(P, ev, i, unlocks) {
     </div>
     ${s !== "done" && lines.length ? `<div class="req">${lines.join("")}</div>` : ""}
     ${s === "ready" && unlocks && unlocks.length ? `<div class="unlocks">Releasing this unlocks <b>${unlocks.map(j => esc(A[j].n)).join(", ")}</b></div>` : ""}
-    <div class="rmeta">${groups ? `<span><b>Groups</b> ${groups}</span>` : ""}${a.rel ? `<span><b>Research</b> ${esc(a.rel.rl)}</span>` : ""}${R.nests.length ? `<span><b>Nest</b> ${esc(R.nests.join(", "))}</span>` : ""}${a.rel && a.rel.f.length ? `<span><b>Fills</b> ${esc(a.rel.f.join(", "))}</span>` : ""}</div>
+    ${isProvisional(a) && s !== "done" ? `<p class="hint prov">${PROVISIONAL_NOTE}</p>` : ""}
+    <div class="rmeta">${groups ? `<span><b>Groups</b> ${groups}</span>` : ""}${a.rel && a.rel.rl ? `<span><b>Research</b> ${esc(a.rel.rl)}</span>` : ""}${R.nests.length ? `<span><b>Nest</b> ${esc(R.nests.join(", "))}</span>` : ""}${a.rel && a.rel.f.length ? `<span><b>Fills</b> ${esc(a.rel.f.join(", "))}</span>` : ""}</div>
   </article>`;
 }
 function ecoCard(P, ev, slug) {
@@ -1143,7 +1174,7 @@ document.addEventListener("click", e => {
 });
 
 /* meta */
-const VERSION = "R1.0.2"; // CR-001: version label in the masthead; bump with every release
+const VERSION = "R1.1.0"; // CR-001: version label in the masthead; bump with every release
 const exp = new Date(DATA.exported);
 const lastReveal = A.map(a => a.reveal).sort().pop();
 const dfmt = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
